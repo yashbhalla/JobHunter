@@ -1,0 +1,15 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+
+# Install all deps from requirements.txt
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy code
+COPY app app
+COPY fetchers fetchers
+COPY pipeline pipeline
+COPY companies.csv companies.csv
+
+CMD ["python","-m","pipeline.run_fetch_all"]

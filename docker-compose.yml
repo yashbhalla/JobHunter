@@ -1,0 +1,64 @@
+# services:
+#   db:
+#     image: postgres:16-alpine
+#     container_name: jobs-db
+#     environment:
+#       POSTGRES_DB: jobsdb
+#       POSTGRES_USER: postgres
+#       POSTGRES_PASSWORD: postgres
+#     ports: ["5432:5432"]
+#     volumes:
+#       - dbdata:/var/lib/postgresql/data
+#       - ./sql:/docker-entrypoint-initdb.d
+#     healthcheck:
+#       test: ["CMD-SHELL", "pg_isready -U postgres -d jobsdb"]
+#       interval: 5s
+#       timeout: 3s
+#       retries: 10
+
+# volumes:
+#   dbdata:
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: jobs-db
+    environment:
+      POSTGRES_DB: jobsdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5432:5432"]
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d jobsdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    container_name: jobs-api
+    env_file: .env
+    depends_on:
+      - db
+    ports: ["8000:8000"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.worker
+    container_name: jobs-worker
+    env_file: .env
+    volumes:
+      - ./companies.csv:/app/companies.csv
+    depends_on:
+      - db
+    # run once; remove command to use the Dockerfile CMD
+    command: ["python","-m","pipeline.run_fetch_all"]
+
+volumes:
+  dbdata:
